@@ -17,6 +17,7 @@ button.sub:active{transform:translateY(2px);box-shadow:0 1px 0 #e08e00}
 #score{color:#e8710a}
 
 </style>
+<script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
 </head>
 <body>
 <div id="app">
@@ -37,12 +38,36 @@ var FRUITS=[
   {e:"🍑",r:60,s:28},{e:"🍍",r:70,s:36},{e:"🍉",r:84,s:45}
 ];
 var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
-var balls=[],score=0,nextIdx=0,dropX=200,cool=0,over=false;
+var score=0,nextIdx=0,dropX=200,cool=0,over=false;
+var engine=Matter.Engine.create();
+engine.gravity.y=1.1;
+var world=engine.world;
+var wallOpt={isStatic:true,friction:0.6,restitution:0.1};
+Matter.World.add(world,[
+  Matter.Bodies.rectangle(cv.width/2,cv.height+25,cv.width+100,50,wallOpt),
+  Matter.Bodies.rectangle(-25,cv.height/2,50,cv.height*2,wallOpt),
+  Matter.Bodies.rectangle(cv.width+25,cv.height/2,50,cv.height*2,wallOpt)
+]);
+function hitR(idx){return FRUITS[idx].r*0.82}
+function addFruit(x,y,idx){
+  var b=Matter.Bodies.circle(x,y,hitR(idx),{
+    restitution:0.12,friction:0.55,frictionStatic:0.9,
+    density:0.0012,label:"fruit"
+  });
+  b.plugin.fruitIdx=idx;
+  Matter.World.add(world,b);
+  return b;
+}
 function randNext(){nextIdx=Math.floor(Math.random()*3);
   document.getElementById("nextFruit").textContent=FRUITS[nextIdx].e;}
-function restart(){balls=[];score=0;over=false;cool=0;
+function restart(){
+  Matter.Composite.allBodies(world).forEach(function(b){
+    if(b.label==="fruit")Matter.World.remove(world,b);
+  });
+  score=0;over=false;cool=0;
   document.getElementById("score").textContent="0";
-  document.getElementById("msg").textContent="";randNext();}
+  document.getElementById("msg").textContent="";randNext();
+}
 document.getElementById("restartBtn").onclick=restart;
 function pos(e){
   var r=cv.getBoundingClientRect();
@@ -54,43 +79,31 @@ cv.addEventListener("pointerdown",function(e){
   dropX=pos(e);
   if(over||cool>0)return;
   var f=FRUITS[nextIdx];
-  var x=Math.max(f.r,Math.min(cv.width-f.r,dropX));
-  balls.push({x:x,y:40,vx:0,vy:0,idx:nextIdx});
-  cool=28;randNext();
+  var x=Math.max(hitR(nextIdx),Math.min(cv.width-hitR(nextIdx),dropX));
+  addFruit(x,42,nextIdx);
+  cool=26;randNext();
 });
-function step(){
-  if(cool>0)cool--;
-  balls.forEach(function(b){
-    b.vy+=0.35;b.x+=b.vx;b.y+=b.vy;b.vx*=0.99;
-    var r=FRUITS[b.idx].r*0.68;
-    if(b.y+r>cv.height){b.y=cv.height-r;b.vy*=-0.25;if(Math.abs(b.vy)<0.6)b.vy=0}
-    if(b.x<r){b.x=r;b.vx*=-0.4}
-    if(b.x>cv.width-r){b.x=cv.width-r;b.vx*=-0.4}
+var merging={};
+Matter.Events.on(engine,"collisionStart",function(ev){
+  ev.pairs.forEach(function(pair){
+    var a=pair.bodyA,b=pair.bodyB;
+    if(a.label!=="fruit"||b.label!=="fruit")return;
+    if(a.plugin.fruitIdx!==b.plugin.fruitIdx)return;
+    if(a.plugin.fruitIdx>=FRUITS.length-1)return;
+    if(merging[a.id]||merging[b.id])return;
+    merging[a.id]=true;merging[b.id]=true;
+    var ni=a.plugin.fruitIdx+1;
+    var x=(a.position.x+b.position.x)/2,y=(a.position.y+b.position.y)/2;
+    setTimeout(function(){
+      Matter.World.remove(world,a);
+      Matter.World.remove(world,b);
+      delete merging[a.id];delete merging[b.id];
+      addFruit(x,y,ni);
+      score+=FRUITS[ni].s;
+      document.getElementById("score").textContent=score;
+    },0);
   });
-  for(var i=0;i<balls.length;i++)for(var j=i+1;j<balls.length;j++){
-    var a=balls[i],b=balls[j];
-    var dx=b.x-a.x,dy=b.y-a.y;
-    var dist=Math.hypot(dx,dy)||0.01;
-    var min=(FRUITS[a.idx].r+FRUITS[b.idx].r)*0.68;
-    if(dist<min){
-      if(a.idx===b.idx&&a.idx<FRUITS.length-1){
-        var ni=a.idx+1;
-        balls.splice(j,1);balls.splice(i,1);
-        balls.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,vx:0,vy:-1,idx:ni});
-        score+=FRUITS[ni].s;
-        document.getElementById("score").textContent=score;
-        i=-1;break;
-      }
-      var push=(min-dist)/2,nx=dx/dist,ny=dy/dist;
-      a.x-=nx*push;a.y-=ny*push;b.x+=nx*push;b.y+=ny*push;
-      a.vx-=nx*0.4;b.vx+=nx*0.4;
-    }
-  }
-  if(!over&&balls.some(function(b){return b.y<70&&Math.abs(b.vy)<0.5&&cool===0&&balls.length>6})){
-    over=true;
-    document.getElementById("msg").textContent="끝났어요! 점수 "+score+"점. 다시 시작을 눌러주세요";
-  }
-}
+});
 function draw(){
   ctx.clearRect(0,0,cv.width,cv.height);
   ctx.strokeStyle="#e5484d";ctx.setLineDash([6,6]);
@@ -98,19 +111,39 @@ function draw(){
   ctx.setLineDash([]);
   if(!over){
     var f=FRUITS[nextIdx];
-    ctx.font=(f.r*1.9)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font=(f.r*1.7)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.globalAlpha=0.55;
-    ctx.fillText(f.e,Math.max(f.r,Math.min(cv.width-f.r,dropX)),40);
+    ctx.fillText(f.e,Math.max(hitR(nextIdx),Math.min(cv.width-hitR(nextIdx),dropX)),42);
     ctx.globalAlpha=1;
   }
-  balls.forEach(function(b){
-    var f=FRUITS[b.idx];
-    ctx.font=(f.r*1.9)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText(f.e,b.x,b.y+2);
+  Matter.Composite.allBodies(world).forEach(function(b){
+    if(b.label!=="fruit")return;
+    var f=FRUITS[b.plugin.fruitIdx];
+    ctx.save();
+    ctx.translate(b.position.x,b.position.y);
+    ctx.rotate(b.angle);
+    ctx.font=(f.r*1.7)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(f.e,0,2);
+    ctx.restore();
   });
 }
-function loop(){step();draw();requestAnimationFrame(loop)}
-restart();loop();
+var last=0,overTimer=0;
+function loop(t){
+  if(cool>0)cool--;
+  Matter.Engine.update(engine,1000/60);
+  var fruits=Matter.Composite.allBodies(world).filter(function(b){return b.label==="fruit"});
+  var danger=fruits.some(function(b){
+    return b.position.y<70&&Math.abs(b.velocity.y)<0.6&&cool===0&&fruits.length>6;
+  });
+  overTimer=danger?overTimer+1:0;
+  if(!over&&overTimer>90){
+    over=true;
+    document.getElementById("msg").textContent="끝났어요! 점수 "+score+"점. 다시 시작을 눌러주세요";
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+restart();requestAnimationFrame(loop);
 </script>
 
 </div>
