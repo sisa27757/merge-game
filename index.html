@@ -62,7 +62,7 @@ function step(){
   if(cool>0)cool--;
   balls.forEach(function(b){
     b.vy+=0.35;b.x+=b.vx;b.y+=b.vy;b.vx*=0.99;
-    var r=FRUITS[b.idx].r;
+    var r=FRUITS[b.idx].r*0.68;
     if(b.y+r>cv.height){b.y=cv.height-r;b.vy*=-0.25;if(Math.abs(b.vy)<0.6)b.vy=0}
     if(b.x<r){b.x=r;b.vx*=-0.4}
     if(b.x>cv.width-r){b.x=cv.width-r;b.vx*=-0.4}
@@ -71,7 +71,7 @@ function step(){
     var a=balls[i],b=balls[j];
     var dx=b.x-a.x,dy=b.y-a.y;
     var dist=Math.hypot(dx,dy)||0.01;
-    var min=FRUITS[a.idx].r+FRUITS[b.idx].r;
+    var min=(FRUITS[a.idx].r+FRUITS[b.idx].r)*0.68;
     if(dist<min){
       if(a.idx===b.idx&&a.idx<FRUITS.length-1){
         var ni=a.idx+1;
@@ -98,17 +98,14 @@ function draw(){
   ctx.setLineDash([]);
   if(!over){
     var f=FRUITS[nextIdx];
-    ctx.font=(f.r*1.5)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font=(f.r*1.9)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.globalAlpha=0.55;
     ctx.fillText(f.e,Math.max(f.r,Math.min(cv.width-f.r,dropX)),40);
     ctx.globalAlpha=1;
   }
   balls.forEach(function(b){
     var f=FRUITS[b.idx];
-    ctx.beginPath();ctx.arc(b.x,b.y,f.r,0,Math.PI*2);
-    ctx.fillStyle="#fff";ctx.fill();
-    ctx.strokeStyle="#eceef1";ctx.stroke();
-    ctx.font=(f.r*1.45)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font=(f.r*1.9)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText(f.e,b.x,b.y+2);
   });
 }
