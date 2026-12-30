@@ -29,16 +29,16 @@ button.sub:active{transform:translateY(2px);box-shadow:0 1px 0 #e08e00}
   <span class="note">다음 <span id="nextFruit" style="font-size:22px"></span></span>
   <button class="sub" id="restartBtn" style="flex:none;padding:8px 14px;font-size:14px">다시 시작</button>
 </div>
-<canvas id="cv" width="320" height="470" style="width:100%;background:#f7f8fa;border:1px solid #eceef1;border-radius:16px;touch-action:none"></canvas>
+<canvas id="cv" width="360" height="490" style="width:100%;background:#f7f8fa;border:1px solid #eceef1;border-radius:16px;touch-action:none"></canvas>
 <div id="msg" class="note" style="text-align:center"></div>
 <script>
 var FRUITS=[
-  {e:"🍒",r:32,s:1},{e:"🍓",r:44,s:3},{e:"🍇",r:58,s:6},
-  {e:"🍊",r:74,s:10},{e:"🍎",r:90,s:15},{e:"🍐",r:108,s:21},
-  {e:"🍑",r:128,s:28},{e:"🍍",r:150,s:36},{e:"🍉",r:175,s:45}
+  {e:"🍒",r:28,s:1},{e:"🍓",r:38,s:3},{e:"🍇",r:50,s:6},
+  {e:"🍊",r:64,s:10},{e:"🍎",r:80,s:15},{e:"🍐",r:97,s:21},
+  {e:"🍑",r:115,s:28},{e:"🍍",r:135,s:36},{e:"🍉",r:158,s:45}
 ];
 var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
-var score=0,nextIdx=0,dropX=160,cool=0,over=false;
+var score=0,nextIdx=0,dropX=180,cool=0,over=false;
 var engine=Matter.Engine.create();
 engine.gravity.y=1.1;
 var world=engine.world;
