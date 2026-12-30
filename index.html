@@ -54,7 +54,7 @@ function addFruit(x,y,idx){
     restitution:0.12,friction:0.55,frictionStatic:0.9,
     density:0.0012,label:"fruit"
   });
-  b.plugin.fruitIdx=idx;
+  b.plugin.fruitIdx=idx;b.plugin.born=Date.now();
   Matter.World.add(world,b);
   return b;
 }
@@ -132,11 +132,13 @@ function loop(t){
   if(cool>0)cool--;
   Matter.Engine.update(engine,1000/60);
   var fruits=Matter.Composite.allBodies(world).filter(function(b){return b.label==="fruit"});
+  var now=Date.now();
   var danger=fruits.some(function(b){
-    return b.position.y<70&&Math.abs(b.velocity.y)<0.6&&cool===0&&fruits.length>6;
+    return now-(b.plugin.born||0)>1200&&
+      b.position.y-hitR(b.plugin.fruitIdx)<70;
   });
   overTimer=danger?overTimer+1:0;
-  if(!over&&overTimer>90){
+  if(!over&&overTimer>30){
     over=true;
     document.getElementById("msg").textContent="끝났어요! 점수 "+score+"점. 다시 시작을 눌러주세요";
   }
