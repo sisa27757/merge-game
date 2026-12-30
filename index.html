@@ -29,13 +29,13 @@ button.sub:active{transform:translateY(2px);box-shadow:0 1px 0 #e08e00}
   <span class="note">다음 <span id="nextFruit" style="font-size:22px"></span></span>
   <button class="sub" id="restartBtn" style="flex:none;padding:8px 14px;font-size:14px">다시 시작</button>
 </div>
-<canvas id="cv" width="400" height="520" style="width:100%;background:#f7f8fa;border:1px solid #eceef1;border-radius:16px;touch-action:none"></canvas>
+<canvas id="cv" width="400" height="470" style="width:100%;background:#f7f8fa;border:1px solid #eceef1;border-radius:16px;touch-action:none"></canvas>
 <div id="msg" class="note" style="text-align:center"></div>
 <script>
 var FRUITS=[
-  {e:"🍒",r:16,s:1},{e:"🍓",r:22,s:3},{e:"🍇",r:28,s:6},
-  {e:"🍊",r:36,s:10},{e:"🍎",r:44,s:15},{e:"🍐",r:52,s:21},
-  {e:"🍑",r:60,s:28},{e:"🍍",r:70,s:36},{e:"🍉",r:84,s:45}
+  {e:"🍒",r:25,s:1},{e:"🍓",r:34,s:3},{e:"🍇",r:44,s:6},
+  {e:"🍊",r:56,s:10},{e:"🍎",r:68,s:15},{e:"🍐",r:82,s:21},
+  {e:"🍑",r:97,s:28},{e:"🍍",r:113,s:36},{e:"🍉",r:132,s:45}
 ];
 var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
 var score=0,nextIdx=0,dropX=200,cool=0,over=false;
@@ -58,7 +58,7 @@ function addFruit(x,y,idx){
   Matter.World.add(world,b);
   return b;
 }
-function randNext(){nextIdx=Math.floor(Math.random()*3);
+function randNext(){nextIdx=Math.floor(Math.random()*4);
   document.getElementById("nextFruit").textContent=FRUITS[nextIdx].e;}
 function restart(){
   Matter.Composite.allBodies(world).forEach(function(b){
